@@ -3,6 +3,7 @@ import { Box, Grid, Typography } from '@mui/material';
 import { CenteredFrame } from '../components/Common/CenteredFrame';
 import { PAGE_CONTENT_WIDTH } from '../theme/constants';
 import QuotasCard from '../components/Settings/QuotasCard';
+import SharedIndexingCard from '../components/Settings/SharedIndexingCard';
 
 function Settings() {
   return (
@@ -17,6 +18,7 @@ function Settings() {
         <Grid size={12}>
           <Box display="flex" flexDirection="column" gap={5}>
             <QuotasCard />
+            <SharedIndexingCard />
           </Box>
         </Grid>
       </Grid>
