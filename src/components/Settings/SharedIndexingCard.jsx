@@ -179,8 +179,8 @@ function SharedIndexingCard() {
 
             {!configured && (
               <Alert severity="info">
-                The indexing service is not configured on this peer. Set <code>indexing_service</code> in the Qdrant
-                configuration to use shared indexing.
+                Shared indexing is only available in Qdrant Cloud, and has to be set up for your cluster by Qdrant
+                Cloud. It is not set up on this peer.
               </Alert>
             )}
           </Box>

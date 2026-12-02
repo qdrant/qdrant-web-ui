@@ -66,7 +66,7 @@ describe('SharedIndexingCard', () => {
     get.mockImplementation(() => respond({ configured: false, enabled: false }));
     render(<SharedIndexingCard />);
 
-    expect(await screen.findByText(/indexing service is not configured/)).toBeInTheDocument();
+    expect(await screen.findByText(/only available in Qdrant Cloud/)).toBeInTheDocument();
     expect(switchInput()).toBeDisabled();
   });
 
