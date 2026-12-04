@@ -33,6 +33,9 @@ const quotas = {
   peers: {},
 };
 
+// Shared indexing switch shown on the Settings page. Mutable like `quotas`.
+const sharedIndexing = { configured: true, enabled: false };
+
 export const baseHandlers = [
   // --- service / bootstrap ---
   http.get(`${BASE_URL}/telemetry`, ({ request }) =>
@@ -51,6 +54,17 @@ export const baseHandlers = [
     const body = await request.json().catch(() => ({}));
     quotas.config = { ...quotas.config, ...body };
     return ok(quotas);
+  }),
+
+  // --- shared indexing (Settings page) ---
+  http.get(`${BASE_URL}/cluster/settings/shared_indexing`, () => ok(sharedIndexing)),
+  http.put(`${BASE_URL}/cluster/settings/shared_indexing`, async ({ request }) => {
+    const body = await request.json().catch(() => ({}));
+    if (typeof body.enabled !== 'boolean') {
+      return HttpResponse.json({ status: { error: 'Missing field `enabled`' }, time: 0 }, { status: 422 });
+    }
+    sharedIndexing.enabled = body.enabled;
+    return ok(true);
   }),
 
   // Local Qdrant has no cloud info endpoint; 404 is the expected answer.
