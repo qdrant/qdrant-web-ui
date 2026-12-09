@@ -1,17 +1,21 @@
 import React from 'react';
 import { render, screen, fireEvent, act } from '@testing-library/react';
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import Collections from './Collections';
 
 const NAMES = ['OEM', 'OEX', 'OLD', 'Other', 'alpha'];
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const delays = { getCollections: 0 };
 
 vi.mock('../context/client-context', () => {
   const value = {
     isRestricted: false,
     client: {
       getApiKey: () => '',
-      getCollections: async () => ({ collections: NAMES.map((name) => ({ name })) }),
+      getCollections: async () => {
+        await sleep(delays.getCollections);
+        return { collections: NAMES.map((name) => ({ name })) };
+      },
       getAliases: async () => ({ aliases: [] }),
       // 'Other' loads slowly, so the search for "O" finishes after the search for "OEM"
       getCollection: async (name) => {
@@ -48,6 +52,10 @@ const type = async (input, value, wait) => {
 const listedCollections = () => screen.queryAllByRole('listitem').map((item) => item.textContent);
 
 describe('Collections search', () => {
+  afterEach(() => {
+    delays.getCollections = 0;
+  });
+
   it('ignores results from an older search that finish after a newer one', async () => {
     render(<Collections />);
     await act(async () => sleep(1500));
@@ -69,5 +77,15 @@ describe('Collections search', () => {
     await type(input, '', 2000);
 
     expect(listedCollections()).toEqual(['alpha', 'OEM', 'OEX', 'OLD', 'Other']);
+  }, 20000);
+
+  it('still shows the list when a search is typed before the first load has the collection names', async () => {
+    delays.getCollections = 300;
+    render(<Collections />);
+    const input = screen.getByPlaceholderText('Search Collection');
+
+    await type(input, 'OEM', 2000);
+
+    expect(listedCollections()).not.toHaveLength(0);
   }, 20000);
 });

@@ -128,10 +128,12 @@ function Collections() {
 
   const getFilteredCollectionsCall = useCallback(
     async (query) => {
+      // Nothing to filter until the first load has the collection names. Return before taking a
+      // request id, so the first load isn't treated as stale and can still fill the list.
+      if (!collections) return;
       const requestId = ++latestRequestIdRef.current;
       const isStale = () => requestId !== latestRequestIdRef.current;
       try {
-        if (!collections) return;
         const filtered = collections.filter((collection) => collection.name.match(query));
         setFilteredCollections(filtered);
         const nextRawCollections = await Promise.all(
