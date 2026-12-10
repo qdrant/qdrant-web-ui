@@ -49,7 +49,8 @@ function Jwt() {
   const [globalAccess, setGlobalAccess] = useState(true);
 
   const [manageAccess, setManageAccess] = useState(false);
-  const [expirationDays, setExpirationDays] = useState(0);
+  // `null` until the user picks an expiration, `0` means the token never expires
+  const [expirationDays, setExpirationDays] = useState(null);
 
   const [collections, setCollections] = useState([]);
   const [configuredCollections, setConfiguredCollections] = useState([]);
@@ -72,10 +73,12 @@ function Jwt() {
   }, []);
 
   useEffect(() => {
-    if (apiKey && token) {
+    if (expirationDays === null) {
+      setJwt('');
+    } else if (apiKey && token) {
       getJwt(apiKey, token, setJwt);
     }
-  }, [token, apiKey]);
+  }, [token, apiKey, expirationDays]);
 
   useEffect(() => {
     qdrantClient.getCollections().then((collections) => {
@@ -142,6 +145,8 @@ function Jwt() {
             </Link>{' '}
             using your API key and the desired payload.
           </Alert>
+        ) : expirationDays === null ? (
+          <Alert severity="info">Choose an expiration to generate the token.</Alert>
         ) : (
           <JwtTokenViewer jwt={jwt} token={token} />
         )}
