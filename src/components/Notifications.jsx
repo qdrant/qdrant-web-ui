@@ -272,11 +272,7 @@ function Notification({ issue }) {
           {issue.solution && issue.solution.immediate && (
             <React.Fragment>
               <Typography gutterBottom variant="body2" color="text.secondary">
-                <span
-                  id="notification-message"
-                  // eslint-disable-next-line react/no-danger
-                  dangerouslySetInnerHTML={{ __html: issue.solution.immediate.message }}
-                />
+                <span id="notification-message">{issue.solution.immediate.message}</span>
               </Typography>
               <Box
                 sx={{
@@ -303,11 +299,7 @@ ${JSON.stringify(issue.solution.immediate.action.body, null, 2)}`}
               {issue.solution.immediate_choice.map((choice, index) => (
                 <React.Fragment key={index}>
                   <Typography gutterBottom variant="body2" color="text.secondary">
-                    <span
-                      id="notification-message"
-                      // eslint-disable-next-line react/no-danger
-                      dangerouslySetInnerHTML={{ __html: choice.message }}
-                    />
+                    <span id="notification-message">{choice.message}</span>
                   </Typography>
                   <Box
                     sx={{
