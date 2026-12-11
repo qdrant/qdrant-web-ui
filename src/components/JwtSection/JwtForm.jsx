@@ -25,8 +25,10 @@ const ExpirationSelect = ({ expiration, setExpiration }) => {
         select
         fullWidth
         id="expiration-select"
-        value={expiration}
+        value={expiration ?? ''}
         onChange={handleChange}
+        required
+        helperText={expiration === null ? 'Choose when the token expires' : undefined}
         slots={{
           input: OutlinedInput,
         }}
@@ -47,7 +49,8 @@ const ExpirationSelect = ({ expiration, setExpiration }) => {
 };
 
 ExpirationSelect.propTypes = {
-  expiration: PropTypes.number.isRequired,
+  // `null` until the user picks an expiration
+  expiration: PropTypes.number,
   setExpiration: PropTypes.func.isRequired,
 };
 
@@ -135,7 +138,7 @@ function JwtForm({
 }
 
 JwtForm.propTypes = {
-  expiration: PropTypes.number.isRequired,
+  expiration: PropTypes.number,
   setExpiration: PropTypes.func.isRequired,
   globalAccess: PropTypes.bool.isRequired,
   setGlobalAccess: PropTypes.func.isRequired,
