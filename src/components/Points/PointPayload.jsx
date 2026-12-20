@@ -124,7 +124,7 @@ const PointPayload = ({
             </IndexActionProvider>
           </PayloadIndexColorspaceProvider>
         </Box>
-        {showImage && point.payload && <PointImage data={point.payload} />}
+        {showImage && point.payload && <PointImage data={point.payload} collectionName={collectionName} />}
       </Box>
       <PayloadEditor
         point={point}
