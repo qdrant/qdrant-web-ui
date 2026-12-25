@@ -2,9 +2,75 @@ import React, { useState } from 'react';
 import PropTypes from 'prop-types';
 import { Box, CardMedia, Modal, Typography } from '@mui/material';
 import { alpha, useTheme } from '@mui/material/styles';
+import { useParams } from 'react-router';
+import { useImageAuthorization, useImageSrc } from './imageAuthorization';
 
-function PointImage({ data, sx }) {
+// Empty bordered box shown while an authorized image loads, or when it fails to load.
+function ImagePlaceholder({ url, sx, onClick }) {
   const theme = useTheme();
+  return (
+    <Box
+      role="img"
+      aria-label={url}
+      title={url}
+      onClick={onClick}
+      sx={{
+        width: '120px',
+        height: '120px',
+        aspectRatio: '1/1',
+        border: `1px solid ${theme.palette.divider}`,
+        borderRadius: '5px',
+        ...sx,
+      }}
+    />
+  );
+}
+
+ImagePlaceholder.propTypes = {
+  url: PropTypes.string.isRequired,
+  sx: PropTypes.object,
+  onClick: PropTypes.func,
+};
+
+function AuthCardMedia({ url, collectionName, sx, onClick }) {
+  const { pending, authorization } = useImageAuthorization(collectionName, url);
+  const { src } = useImageSrc(url, authorization, pending);
+
+  if (!src) {
+    return <ImagePlaceholder url={url} sx={sx} onClick={onClick} />;
+  }
+
+  return <CardMedia component="img" sx={sx} image={src} alt={url} onClick={onClick} />;
+}
+
+AuthCardMedia.propTypes = {
+  url: PropTypes.string.isRequired,
+  collectionName: PropTypes.string,
+  sx: PropTypes.object,
+  onClick: PropTypes.func,
+};
+
+function AuthImg({ url, collectionName, style }) {
+  const { pending, authorization } = useImageAuthorization(collectionName, url);
+  const { src } = useImageSrc(url, authorization, pending);
+
+  if (!src) {
+    return <ImagePlaceholder url={url} />;
+  }
+
+  return <img src={src} alt={url} style={style} />;
+}
+
+AuthImg.propTypes = {
+  url: PropTypes.string.isRequired,
+  collectionName: PropTypes.string,
+  style: PropTypes.object,
+};
+
+function PointImage({ data, sx, collectionName: collectionNameProp }) {
+  const theme = useTheme();
+  const params = useParams();
+  const collectionName = collectionNameProp ?? params.collectionName;
   const [fullScreenImg, setFullScreenImg] = useState(null);
   const renderImages = () => {
     const images = [];
@@ -36,8 +102,9 @@ function PointImage({ data, sx }) {
                 ml: 5,
               }}
             >
-              <CardMedia
-                component="img"
+              <AuthCardMedia
+                url={data[key]}
+                collectionName={collectionName}
                 sx={{
                   width: '120px',
                   height: '120px',
@@ -47,8 +114,6 @@ function PointImage({ data, sx }) {
                   borderRadius: '5px',
                   ...sx,
                 }}
-                image={data[key]}
-                alt={data[key]}
                 onClick={() => setFullScreenImg(data[key])}
               />
             </Box>
@@ -107,14 +172,16 @@ function PointImage({ data, sx }) {
           >
             Close [ESC]
           </Typography>
-          <img
-            src={fullScreenImg}
-            alt={fullScreenImg}
-            style={{
-              maxWidth: '100%',
-              maxHeight: '100%',
-            }}
-          />
+          {fullScreenImg && (
+            <AuthImg
+              url={fullScreenImg}
+              collectionName={collectionName}
+              style={{
+                maxWidth: '100%',
+                maxHeight: '100%',
+              }}
+            />
+          )}
         </Box>
       </Modal>
     </Box>
@@ -123,6 +190,7 @@ function PointImage({ data, sx }) {
 PointImage.propTypes = {
   data: PropTypes.object.isRequired,
   sx: PropTypes.object,
+  collectionName: PropTypes.string, // Defaults to the `:collectionName` route param.
   xs: PropTypes.number, // Size of the image grid item. Default is 3.
 };
 
