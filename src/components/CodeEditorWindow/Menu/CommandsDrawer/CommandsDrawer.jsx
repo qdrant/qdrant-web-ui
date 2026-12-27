@@ -72,7 +72,7 @@ const CommandsDrawer = ({ open, toggleDrawer, handleInsertCommand }) => {
         <Box sx={{ display: 'flex', alignItems: 'center', mb: 2, mr: 2 }}>
           <Typography variant={'h5'}>Commands</Typography>
           <Box sx={{ flexGrow: 1 }} />
-          <IconButton onClick={toggleDrawer}>
+          <IconButton onClick={toggleDrawer} aria-label="Close commands">
             <Close />
           </IconButton>
         </Box>
