@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import CommandsDrawer from './CommandsDrawer';
 import { act } from 'react';
 
@@ -78,6 +78,26 @@ describe('CommandsDrawer', () => {
       expect(command).toBe(openApiCommand.replace(/{/g, '<').replace(/}/g, '>'));
       expect(description).toBe(openApiJsonPath[Object.keys(openApiJsonPath)[0]].summary);
     }
+  });
+
+  it('should expose a close button that can be reached by its name', async () => {
+    const toggleDrawer = vi.fn();
+
+    await act(async () => {
+      render(
+        <CommandsDrawer
+          open={true}
+          toggleDrawer={toggleDrawer}
+          handleInsertCommand={() => {}}
+        />
+      );
+    });
+
+    const closeButton = screen.getByRole('button', { name: 'Close commands' });
+
+    fireEvent.click(closeButton);
+
+    expect(toggleDrawer).toHaveBeenCalledTimes(1);
   });
 });
 
