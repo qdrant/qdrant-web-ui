@@ -1,20 +1,7 @@
 import React from 'react';
 import PropTypes from 'prop-types';
 import { Alert, AlertTitle, Box, Typography } from '@mui/material';
-import { LoaderCircle } from 'lucide-react';
-
-const Spinner = () => (
-  <Box
-    component={LoaderCircle}
-    size={18}
-    aria-hidden="true"
-    sx={{
-      animation: 'reshardingSpin 1.2s linear infinite',
-      '@keyframes reshardingSpin': { to: { transform: 'rotate(360deg)' } },
-      '@media (prefers-reduced-motion: reduce)': { animation: 'none' },
-    }}
-  />
-);
+import StatusSpinner from './StatusSpinner';
 
 /**
  * What the operation does to the cluster topology, e.g. "removing shard 2".
@@ -52,7 +39,7 @@ const ReshardingStatus = ({ operations = [], progress = null }) => {
       severity="info"
       role="status"
       aria-live="polite"
-      icon={<Spinner />}
+      icon={<StatusSpinner />}
       sx={{ '& .MuiAlert-icon': { alignItems: 'center' } }}
     >
       <AlertTitle sx={{ mb: 0 }}>{headline}</AlertTitle>

@@ -50,7 +50,16 @@ const collectionClusterInfo = {
     { shard_id: 5, peer_id: 4, state: 'Active' },
     { shard_id: 5, peer_id: 2, state: 'Dead' },
   ],
-  shard_transfers: [{ shard_id: 4, from: 2, to: 3, sync: false, method: 'stream_records' }],
+  shard_transfers: [
+    {
+      shard_id: 4,
+      from: 2,
+      to: 3,
+      sync: false,
+      method: 'stream_records',
+      comment: 'Transferring records (4800/12000), started 12s ago, ETA: 18.00s',
+    },
+  ],
 };
 
 export const clusterHandlers = makeClusterHandlers({
