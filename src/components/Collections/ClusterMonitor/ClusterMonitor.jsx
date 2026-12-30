@@ -23,9 +23,14 @@ import ReshardingButtons from './ReshardingButtons';
 import ReshardingStatus from './ReshardingStatus';
 import { useReshardingProgress } from './reshardingProgress';
 import ReplicationControl from './ReplicationButtons';
+import ShardOperationsStatus from './ShardOperationsStatus';
+import { getReplicationChanges, getShardTransfers } from './shardOperations';
 
-/** How often the cluster info is re-fetched while a resharding operation is running. */
-const RESHARDING_POLL_INTERVAL_MS = 5000;
+/**
+ * How often the cluster info is re-fetched while a resharding, a shard transfer
+ * or a replication factor change is running.
+ */
+const OPERATIONS_POLL_INTERVAL_MS = 5000;
 
 /**
  * Legend component to explain the status of shards in the cluster.
@@ -430,10 +435,24 @@ const ClusterMonitor = ({ collectionName }) => {
   const isResharding = reshardingOperations.length > 0;
   const reshardingProgress = useReshardingProgress(collectionName, isResharding);
 
-  // Resharding advances through several stages, so its reported progress has to
-  // be re-fetched. Paused while dragging a shard to not disturb the interaction.
+  const shardTransfers = useMemo(() => getShardTransfers(cluster), [cluster]);
+  // Only Qdrant Cloud adds and removes replicas when the replication factor
+  // changes; elsewhere a mismatch is permanent, not a change in progress.
+  // Resharding up creates a shard with fewer replicas, which is not a change of
+  // the replication factor either.
+  const replicationChanges = useMemo(
+    () => (isCloud && cluster && !isResharding ? getReplicationChanges(cluster, replicationFactor) : null),
+    [isCloud, cluster, isResharding, replicationFactor]
+  );
+  const isReplicating =
+    !!replicationChanges && replicationChanges.adding.length + replicationChanges.removing.length > 0;
+  const hasRunningOperation = isResharding || shardTransfers.length > 0 || isReplicating;
+
+  // Resharding, transfers and replication changes advance on their own, so the
+  // cluster info has to be re-fetched until they are done. Paused while
+  // dragging a shard to not disturb the interaction.
   useEffect(() => {
-    if (!isResharding || isRestricted || dragState.isDragging) {
+    if (!hasRunningOperation || isRestricted || dragState.isDragging) {
       return undefined;
     }
 
@@ -441,10 +460,10 @@ const ClusterMonitor = ({ collectionName }) => {
       // Errors are already logged by refreshClusterInfo; a failed poll is retried
       // by the next tick and should not raise a snackbar on every attempt.
       refreshClusterInfo().catch(() => {});
-    }, RESHARDING_POLL_INTERVAL_MS);
+    }, OPERATIONS_POLL_INTERVAL_MS);
 
     return () => clearInterval(interval);
-  }, [isResharding, isRestricted, dragState.isDragging, refreshClusterInfo]);
+  }, [hasRunningOperation, isRestricted, dragState.isDragging, refreshClusterInfo]);
 
   // Extract unique shard keys from all shards (must be before conditional return)
   const shardKeys = React.useMemo(() => {
@@ -623,6 +642,11 @@ const ClusterMonitor = ({ collectionName }) => {
         {isResharding && (
           <Box sx={{ mb: 1.5 }}>
             <ReshardingStatus operations={reshardingOperations} progress={reshardingProgress} />
+          </Box>
+        )}
+        {(shardTransfers.length > 0 || isReplicating) && (
+          <Box sx={{ mb: 1.5 }}>
+            <ShardOperationsStatus transfers={shardTransfers} replication={replicationChanges} />
           </Box>
         )}
         <Box
