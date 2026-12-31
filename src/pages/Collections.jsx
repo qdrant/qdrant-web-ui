@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useClient } from '../context/client-context';
 import SearchBar from '../components/Collections/SearchBar';
 import { Typography, Grid, Pagination, Box, Skeleton, IconButton, Tooltip, Button } from '@mui/material';
@@ -35,6 +35,10 @@ function Collections() {
   const [bulkDeleteError, setBulkDeleteError] = useState(null);
 
   const { maxCollections } = useMaxCollections();
+
+  // Each list load gets an id. Only the latest load may update the list, so a slow response for an
+  // older search can't overwrite the results of a newer one.
+  const latestRequestIdRef = useRef(0);
 
   const getErrorMessageWithApiKey = useCallback(
     (error) => {
@@ -75,6 +79,8 @@ function Collections() {
 
   const getCollectionsCall = useCallback(
     async (page = 1) => {
+      const requestId = ++latestRequestIdRef.current;
+      const isStale = () => requestId !== latestRequestIdRef.current;
       try {
         const allCollections = await qdrantClient.getCollections();
         const aliases = await qdrantClient.getAliases();
@@ -107,9 +113,11 @@ function Collections() {
           })
         );
 
+        if (isStale()) return;
         setRawCollections(nextRawCollections.sort((a, b) => a.name.localeCompare(b.name)));
         setErrorMessage(null);
       } catch (error) {
+        if (isStale()) return;
         const message = getErrorMessageWithApiKey(error);
         message && setErrorMessage(message);
         setRawCollections(null);
@@ -120,8 +128,12 @@ function Collections() {
 
   const getFilteredCollectionsCall = useCallback(
     async (query) => {
+      // Nothing to filter until the first load has the collection names. Return before taking a
+      // request id, so the first load isn't treated as stale and can still fill the list.
+      if (!collections) return;
+      const requestId = ++latestRequestIdRef.current;
+      const isStale = () => requestId !== latestRequestIdRef.current;
       try {
-        if (!collections) return;
         const filtered = collections.filter((collection) => collection.name.match(query));
         setFilteredCollections(filtered);
         const nextRawCollections = await Promise.all(
@@ -143,9 +155,11 @@ function Collections() {
           })
         );
 
+        if (isStale()) return;
         setRawCollections(nextRawCollections.sort((a, b) => a.name.localeCompare(b.name)));
         setErrorMessage(null);
       } catch (error) {
+        if (isStale()) return;
         const message = getErrorMessageWithApiKey(error);
         message && setErrorMessage(message);
         setRawCollections(null);
@@ -161,6 +175,8 @@ function Collections() {
   useEffect(() => {
     setSelectedCollections(new Set());
     if (!searchQuery) {
+      // Drop a search that is still waiting in the debounce, or it would replace the full list
+      debouncedGetFilteredCollectionsCall.cancel();
       getCollectionsCall(currentPage);
     } else {
       debouncedGetFilteredCollectionsCall(searchQuery);
